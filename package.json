@@ -1,0 +1,23 @@
+{
+    "name": "home-assistant",
+    "version": "1.0.0",
+    "description": "",
+    "main": "index.js",
+    "scripts": {
+        "prettier": "prettier . --write",
+        "build": "tsc index.ts --outDir build",
+        "dev": "pnpm build && node build/index.js",
+        "prod": "pnpm build && esbuild build/index.js --platform=node --bundle --minify --outfile=build/home_assistant.js"
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC",
+    "devDependencies": {
+        "esbuild": "^0.25.1",
+        "prettier": "^3.5.3",
+        "typescript": "^5.8.2"
+    },
+    "dependencies": {
+        "mqtt": "^5.10.4"
+    }
+}
