@@ -15,7 +15,7 @@ const ONE_MIN_MS = ONE_SEC_MS * 60;
 
 const NOT_HOME_WAIT_MILLIS = ONE_MIN_MS * 2;
 
-const HOME_CHECK_HOSTNAME = "Galaxy-S24.lan";
+const HOME_CHECK_HOSTNAME = "Roligheten-s-S24.lan";
 
 const Scenes = {
     DAY: {

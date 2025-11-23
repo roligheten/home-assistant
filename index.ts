@@ -4,13 +4,14 @@ import { LightManager } from "./light-manager";
 import { WebInterface } from "./web-interface";
 import { log } from "./utils";
 
+const MQTT_HOST = "192.168.1.239"
+const MQTT_PORT = "1883"
+
 function connect_to_mqtt(): Promise<MqttClient> {
     const protocol = "mqtt";
-    const host = "192.168.1.239";
-    const port = "1883";
     const clientId = `mqtt_${Math.random().toString(16).slice(3)}`;
 
-    const connectUrl = `${protocol}://${host}:${port}`;
+    const connectUrl = `${protocol}://${MQTT_HOST}:${MQTT_PORT}`;
 
     const client = mqtt.connect(connectUrl, {
         clientId,
