@@ -4,7 +4,7 @@ import { LightManager } from "./light-manager";
 import { WebInterface } from "./web-interface";
 import { log } from "./utils";
 
-const MQTT_HOST = "192.168.1.239"
+const MQTT_HOST = "localhost"
 const MQTT_PORT = "1883"
 
 function connect_to_mqtt(): Promise<MqttClient> {

@@ -1,13 +1,12 @@
 import { MqttClient } from "mqtt";
 import { exec } from "child_process";
 import { log } from "./utils";
+import "./sun"
 
 const lights = ["standing_lamp", "shelf_lamp", "window_lamp"];
 
-const DAY_HOUR = 6;
-const DUSK_HOUR = 18;
-const NIGHT_HOUR = 22;
-const OFF_HOUR = 1;
+const OFF_END_HOUR = 7;
+const OFF_START_HOUR = 1;
 
 
 const ONE_SEC_MS = 1000;
@@ -17,7 +16,25 @@ const NOT_HOME_WAIT_MILLIS = ONE_MIN_MS * 2;
 
 const HOME_CHECK_HOSTNAME = "Roligheten-s-S24.lan";
 
-const Scenes = {
+type Scene = {
+    color: number;
+    brightness: number;
+    on: boolean;
+}
+
+declare global {
+    interface Date {
+        sunrise(latitude: number, longitude: number, zenith?: number): Date;
+        sunset(latitude: number, longitude: number, zenith?: number): Date;
+  
+      /**
+       * Internal helper used by sunrise/sunset.
+       */
+      sunriseSet(latitude: number, longitude: number, isSunrise: boolean, zenith?: number): Date | number | boolean;
+    }
+  }
+
+const Scenes: Record<string, Scene> = {
     DAY: {
         color: 360,
         brightness: 240,
@@ -110,18 +127,19 @@ export class LightManager {
         return Date.now() > this.last_home_timestamp + NOT_HOME_WAIT_MILLIS;
     }
 
-    private get_scene_by_time() {
+    private get_scene_for_cron() {
         const hour = new Date().getHours();
 
-        let new_active_scene: SceneId = "OFF";
-        if (hour >= DAY_HOUR && hour < DUSK_HOUR) {
-            new_active_scene = "DAY";
-        }
-        if (hour >= DUSK_HOUR && hour < NIGHT_HOUR) {
-            new_active_scene = "DUSK";
-        }
-        if (hour >= NIGHT_HOUR || hour < OFF_HOUR) {
-            new_active_scene = "NIGHT";
+        let new_active_scene: Scene = Scenes["OFF"];
+        if (hour < OFF_START_HOUR || hour >= OFF_END_HOUR) {
+            const sunsetTime = new Date().sunset(59.9122, 10.7313)
+            const duskModeHourStart = sunsetTime.getTime() + 30*60*1000
+            const isDuskMode = new Date().getTime() >= duskModeHourStart
+            new_active_scene = {
+                brightness: isDuskMode ? 140 : 240,
+                color: isDuskMode ? 454 : 240,
+                on: true
+            }
         }
 
         return new_active_scene;
@@ -131,20 +149,25 @@ export class LightManager {
         let actual_scene_id: SceneId = this.active_scene_id;
         if (this.is_off_because_not_home()) {
             actual_scene_id = "OFF";
-        } else if (this.active_scene_id == "CRON") {
-            actual_scene_id = this.get_scene_by_time();
         }
+
+        let scene: Scene
+        if (this.active_scene_id == "CRON") {
+            scene = this.get_scene_for_cron();
+        } else {
+            scene = Scenes[actual_scene_id];
+        }
+
         log(
             "CRON result: Set state is " +
                 this.active_scene_id +
                 " actual state is " +
                 actual_scene_id,
         );
-        this.update_lights(actual_scene_id);
+        this.update_lights(scene);
     }
 
-    private update_lights(new_scene_id: SceneId) {
-        const scene = Scenes[new_scene_id];
+    private update_lights(scene: Scene) {
         const new_light_state_hash = hash_light_state(
             scene.on,
             scene.brightness,

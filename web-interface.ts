@@ -2,7 +2,7 @@ import { LightManager, SceneId, sceneIds } from "./light-manager";
 import { createServer } from "http";
 import { log } from "./utils";
 
-const SERVER_PORT = 80;
+const SERVER_PORT = 8086;
 
 export class WebInterface {
     lightManager: LightManager;
