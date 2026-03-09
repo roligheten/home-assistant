@@ -2,7 +2,9 @@ import { LightManager, SceneId, sceneIds } from "./light-manager";
 import { createServer } from "http";
 import { log } from "./utils";
 
-const SERVER_PORT = 80;
+const SERVER_PORT = 8086;
+
+const CUSTOM_ROOT = "/assistant"
 
 export class WebInterface {
     lightManager: LightManager;
@@ -27,7 +29,7 @@ export class WebInterface {
                         log("Manual override mode to " + newMode);
                         lightManager.set_mode(newMode as SceneId);
                         res.statusCode = 303;
-                        res.setHeader('Location', "/");
+                        res.setHeader('Location', CUSTOM_ROOT);
                         res.end();
                     }
                 } else {
