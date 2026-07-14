@@ -1,4 +1,3 @@
-import "./sun";
 import { getSceneForCron, Scene } from "./light-manager";
 
 // Approximate color_temp (mireds) -> terminal RGB using the standard
@@ -62,15 +61,51 @@ function brightnessLine(scenesByHour: Scene[]): string {
         .join("");
 }
 
+// Parses "DD-MM-YY" or "DD-MM-YYYY" (e.g. "24-01-94" -> 1994-01-24).
+// Two-digit years pivot at 69: 00-68 -> 2000-2068, 69-99 -> 1969-1999.
+function parseDateArg(arg: string): Date {
+    const match = /^(\d{1,2})-(\d{1,2})-(\d{2}|\d{4})$/.exec(arg);
+    if (!match) {
+        throw new Error(`Invalid date "${arg}", expected DD-MM-YY, e.g. 24-01-94`);
+    }
+
+    const day = Number(match[1]);
+    const month = Number(match[2]);
+    let year = Number(match[3]);
+    if (match[3].length === 2) {
+        year += year <= 68 ? 2000 : 1900;
+    }
+
+    const date = new Date(year, month - 1, day);
+    const isValid =
+        date.getFullYear() === year &&
+        date.getMonth() === month - 1 &&
+        date.getDate() === day;
+    if (!isValid) {
+        throw new Error(`Invalid date "${arg}"`);
+    }
+
+    return date;
+}
+
 function main() {
-    const now = new Date();
+    const dateArg = process.argv[2];
+    let baseDate: Date;
+    try {
+        baseDate = dateArg ? parseDateArg(dateArg) : new Date();
+    } catch (error) {
+        console.error((error as Error).message);
+        process.exit(1);
+    }
+
     const scenesByHour: Scene[] = [];
     for (let hour = 0; hour < 24; hour++) {
-        const at = new Date(now);
+        const at = new Date(baseDate);
         at.setHours(hour, 0, 0, 0);
         scenesByHour.push(getSceneForCron(at));
     }
 
+    console.log(baseDate.toDateString());
     console.log(hourHeaderLine());
     console.log(colorLine(scenesByHour));
     console.log(brightnessLine(scenesByHour));

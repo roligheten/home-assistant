@@ -1,7 +1,7 @@
 import { MqttClient } from "mqtt";
 import { exec } from "child_process";
 import { log } from "./utils";
-import "./sun"
+import { getSolarPosition } from "./solar";
 
 const lights = ["standing_lamp", "shelf_lamp", "window_lamp"];
 
@@ -11,6 +11,12 @@ export const OFF_START_HOUR = 1;
 export const SUNSET_LATITUDE = 59.9122;
 export const SUNSET_LONGITUDE = 10.7313;
 
+// Bounds of the solar elevation angle (degrees) across which the DAY->DUSK
+// scene transition runs: roughly golden-hour start down to civil twilight
+// end. Only consulted once the sun has passed solar noon and is descending,
+// so darkness before sunrise (e.g. winter mornings) never triggers it.
+export const DUSK_TRANSITION_START_ELEVATION_DEG = 12;
+export const DUSK_TRANSITION_END_ELEVATION_DEG = -12;
 
 const ONE_SEC_MS = 1000;
 const ONE_MIN_MS = ONE_SEC_MS * 60;
@@ -24,18 +30,6 @@ export type Scene = {
     brightness: number;
     on: boolean;
 }
-
-declare global {
-    interface Date {
-        sunrise(latitude: number, longitude: number, zenith?: number): Date;
-        sunset(latitude: number, longitude: number, zenith?: number): Date;
-  
-      /**
-       * Internal helper used by sunrise/sunset.
-       */
-      sunriseSet(latitude: number, longitude: number, isSunrise: boolean, zenith?: number): Date | number | boolean;
-    }
-  }
 
 const Scenes: Record<string, Scene> = {
     DAY: {
@@ -109,14 +103,6 @@ function lerp(from: number, to: number, t: number): number {
     return from + (to - from) * t;
 }
 
-// Robert Penner's easeInExpo: barely moves for the first half of the
-// transition, then accelerates sharply towards the end.
-function easeInExpo(t: number): number {
-    if (t <= 0) return 0;
-    if (t >= 1) return 1;
-    return Math.pow(2, 10 * (t - 1));
-}
-
 export function getSceneForCron(now: Date): Scene {
     const hour = now.getHours();
 
@@ -125,32 +111,21 @@ export function getSceneForCron(now: Date): Scene {
         return Scenes["OFF"];
     }
 
-    // Just after midnight, "today's" sunset is still hours away, so the
-    // relevant sunset to compare against is yesterday's.
-    const sunsetReferenceDay = new Date(now);
-    if (hour < OFF_START_HOUR) {
-        sunsetReferenceDay.setDate(sunsetReferenceDay.getDate() - 1);
+    const { elevationDegrees, isDescending } = getSolarPosition(now, SUNSET_LATITUDE, SUNSET_LONGITUDE);
+
+    // Only the sun's descent towards sunset drives the DAY->DUSK transition.
+    // Ignoring elevation while the sun is still rising means a dark winter
+    // morning (before sunrise) still gets full DAY brightness at OFF_END_HOUR.
+    let t = 0;
+    if (isDescending) {
+        t = (DUSK_TRANSITION_START_ELEVATION_DEG - elevationDegrees) /
+            (DUSK_TRANSITION_START_ELEVATION_DEG - DUSK_TRANSITION_END_ELEVATION_DEG);
+        t = Math.max(0, Math.min(1, t));
     }
 
-    const dayAnchorTime = new Date(sunsetReferenceDay);
-    dayAnchorTime.setHours(OFF_END_HOUR, 0, 0, 0);
-
-    // sun.js derives its internal "midnight" reference from UTC date fields,
-    // so a Date sitting at local midnight (which is still the previous day
-    // in UTC for our timezone) makes it return the wrong day's sunset. Move
-    // the reference to local noon, safely clear of that UTC day boundary,
-    // before handing it to sun.js.
-    sunsetReferenceDay.setHours(12, 0, 0, 0);
-    const sunsetTime = sunsetReferenceDay.sunset(SUNSET_LATITUDE, SUNSET_LONGITUDE)
-    const duskAnchorTime = new Date(sunsetTime.getTime() + 30 * 60 * 1000);
-
-    const t = (now.getTime() - dayAnchorTime.getTime()) /
-        (duskAnchorTime.getTime() - dayAnchorTime.getTime());
-    const eased = easeInExpo(Math.max(0, Math.min(1, t)));
-
     return {
-        brightness: Math.round(lerp(CRON_DAY_SCENE.brightness, CRON_DUSK_SCENE.brightness, eased)),
-        color: Math.round(lerp(CRON_DAY_SCENE.color, CRON_DUSK_SCENE.color, eased)),
+        brightness: Math.round(lerp(CRON_DAY_SCENE.brightness, CRON_DUSK_SCENE.brightness, t)),
+        color: Math.round(lerp(CRON_DAY_SCENE.color, CRON_DUSK_SCENE.color, t)),
         on: true,
     };
 }

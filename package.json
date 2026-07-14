@@ -5,10 +5,10 @@
     "main": "index.js",
     "scripts": {
         "prettier": "prettier . --write",
-        "build": "tsc index.ts --outDir build && cp sun.js build/",
+        "build": "tsc index.ts --outDir build",
         "dev": "pnpm build && node build/index.js",
         "prod": "pnpm build && esbuild build/index.js --platform=node --bundle --minify --outfile=build/home_assistant.js",
-        "debug:cron": "tsc debug-cron.ts --outDir build && cp sun.js build/ && node build/debug-cron.js"
+        "debug:cron": "tsc debug-cron.ts --outDir build && node build/debug-cron.js"
     },
     "keywords": [],
     "author": "",
