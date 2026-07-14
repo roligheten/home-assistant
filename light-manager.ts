@@ -5,8 +5,11 @@ import "./sun"
 
 const lights = ["standing_lamp", "shelf_lamp", "window_lamp"];
 
-const OFF_END_HOUR = 7;
-const OFF_START_HOUR = 1;
+export const OFF_END_HOUR = 7;
+export const OFF_START_HOUR = 1;
+
+export const SUNSET_LATITUDE = 59.9122;
+export const SUNSET_LONGITUDE = 10.7313;
 
 
 const ONE_SEC_MS = 1000;
@@ -16,7 +19,7 @@ const NOT_HOME_WAIT_MILLIS = ONE_MIN_MS * 2;
 
 const HOME_CHECK_HOSTNAME = "Roligheten-s-S24.lan";
 
-type Scene = {
+export type Scene = {
     color: number;
     brightness: number;
     on: boolean;
@@ -97,6 +100,30 @@ function hash_light_state(on: boolean, brightness: number, color: number) {
     return `${on}/${brightness}/${color}`;
 }
 
+export function getSceneForCron(now: Date): Scene {
+    const hour = now.getHours();
+
+    let new_active_scene: Scene = Scenes["OFF"];
+    if (hour < OFF_START_HOUR || hour >= OFF_END_HOUR) {
+        // Just after midnight, "today's" sunset is still hours away, so the
+        // relevant sunset to compare against is yesterday's.
+        const sunsetReferenceDay = new Date(now);
+        if (hour < OFF_START_HOUR) {
+            sunsetReferenceDay.setDate(sunsetReferenceDay.getDate() - 1);
+        }
+        const sunsetTime = sunsetReferenceDay.sunset(SUNSET_LATITUDE, SUNSET_LONGITUDE)
+        const duskModeHourStart = sunsetTime.getTime() + 30*60*1000
+        const isDuskMode = now.getTime() >= duskModeHourStart
+        new_active_scene = {
+            brightness: isDuskMode ? 140 : 240,
+            color: isDuskMode ? 454 : 240,
+            on: true
+        }
+    }
+
+    return new_active_scene;
+}
+
 export class LightManager {
     private client: MqttClient;
     private last_home_timestamp: number = Date.now();
@@ -128,28 +155,7 @@ export class LightManager {
     }
 
     private get_scene_for_cron() {
-        const now = new Date();
-        const hour = now.getHours();
-
-        let new_active_scene: Scene = Scenes["OFF"];
-        if (hour < OFF_START_HOUR || hour >= OFF_END_HOUR) {
-            // Just after midnight, "today's" sunset is still hours away, so the
-            // relevant sunset to compare against is yesterday's.
-            const sunsetReferenceDay = new Date(now);
-            if (hour < OFF_START_HOUR) {
-                sunsetReferenceDay.setDate(sunsetReferenceDay.getDate() - 1);
-            }
-            const sunsetTime = sunsetReferenceDay.sunset(59.9122, 10.7313)
-            const duskModeHourStart = sunsetTime.getTime() + 30*60*1000
-            const isDuskMode = now.getTime() >= duskModeHourStart
-            new_active_scene = {
-                brightness: isDuskMode ? 140 : 240,
-                color: isDuskMode ? 454 : 240,
-                on: true
-            }
-        }
-
-        return new_active_scene;
+        return getSceneForCron(new Date());
     }
 
     private cron_update_scene() {
