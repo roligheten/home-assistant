@@ -128,13 +128,20 @@ export class LightManager {
     }
 
     private get_scene_for_cron() {
-        const hour = new Date().getHours();
+        const now = new Date();
+        const hour = now.getHours();
 
         let new_active_scene: Scene = Scenes["OFF"];
         if (hour < OFF_START_HOUR || hour >= OFF_END_HOUR) {
-            const sunsetTime = new Date().sunset(59.9122, 10.7313)
+            // Just after midnight, "today's" sunset is still hours away, so the
+            // relevant sunset to compare against is yesterday's.
+            const sunsetReferenceDay = new Date(now);
+            if (hour < OFF_START_HOUR) {
+                sunsetReferenceDay.setDate(sunsetReferenceDay.getDate() - 1);
+            }
+            const sunsetTime = sunsetReferenceDay.sunset(59.9122, 10.7313)
             const duskModeHourStart = sunsetTime.getTime() + 30*60*1000
-            const isDuskMode = new Date().getTime() >= duskModeHourStart
+            const isDuskMode = now.getTime() >= duskModeHourStart
             new_active_scene = {
                 brightness: isDuskMode ? 140 : 240,
                 color: isDuskMode ? 454 : 240,
@@ -147,12 +154,12 @@ export class LightManager {
 
     private cron_update_scene() {
         let actual_scene_id: SceneId = this.active_scene_id;
-        if (this.is_off_because_not_home()) {
-            actual_scene_id = "OFF";
-        }
 
         let scene: Scene
-        if (this.active_scene_id == "CRON") {
+        if (this.is_off_because_not_home()) {
+            actual_scene_id = "OFF";
+            scene = Scenes["OFF"];
+        } else if (this.active_scene_id == "CRON") {
             scene = this.get_scene_for_cron();
         } else {
             scene = Scenes[actual_scene_id];
