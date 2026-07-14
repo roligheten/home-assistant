@@ -33,16 +33,16 @@ export type Scene = {
 
 const Scenes: Record<string, Scene> = {
     DAY: {
-        color: 360,
+        color: 285,
         brightness: 240,
         on: true,
     },
     DUSK: {
-        color: 380,
+        color: 454,
         brightness: 200,
         on: true,
     },
-    NIGHT: {
+    DUSK_DIMMED: {
         color: 454,
         brightness: 120,
         on: true,
@@ -54,9 +54,10 @@ const Scenes: Record<string, Scene> = {
     },
 } as const;
 
+
 export type SceneId = keyof typeof Scenes | "CRON";
 
-export const sceneIds: string[] = ["DAY", "DUSK", "NIGHT", "CRON", "OFF"];
+export const sceneIds: string[] = ["DAY", "DUSK", "DUSK_DIMMED", "CRON", "OFF"];
 
 function get_light_update_message(
     on: boolean,
@@ -94,11 +95,6 @@ function hash_light_state(on: boolean, brightness: number, color: number) {
     return `${on}/${brightness}/${color}`;
 }
 
-// The DAY/DUSK scene anchors used by the cron transition. Deliberately
-// distinct from `Scenes.DAY`/`Scenes.DUSK` (the manual-override values).
-const CRON_DAY_SCENE: Scene = { brightness: 240, color: 240, on: true };
-const CRON_DUSK_SCENE: Scene = { brightness: 140, color: 454, on: true };
-
 function lerp(from: number, to: number, t: number): number {
     return from + (to - from) * t;
 }
@@ -124,8 +120,8 @@ export function getSceneForCron(now: Date): Scene {
     }
 
     return {
-        brightness: Math.round(lerp(CRON_DAY_SCENE.brightness, CRON_DUSK_SCENE.brightness, t)),
-        color: Math.round(lerp(CRON_DAY_SCENE.color, CRON_DUSK_SCENE.color, t)),
+        brightness: Math.round(lerp(Scenes["DAY"].brightness, Scenes["DUSK"].brightness, t)),
+        color: Math.round(lerp(Scenes["DAY"].color, Scenes["DUSK"].color, t)),
         on: true,
     };
 }
