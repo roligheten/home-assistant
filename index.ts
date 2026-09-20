@@ -1,6 +1,7 @@
 import mqtt, { MqttClient } from "mqtt";
 import { exit } from 'process'
 import { LightManager } from "./light-manager";
+import { RadiatorManager } from "./radiator-manager";
 import { WebInterface } from "./web-interface";
 import { log } from "./utils";
 
@@ -37,7 +38,8 @@ async function init() {
     log("Connected to topic");
 
     const lightManager = new LightManager(client);
-    new WebInterface(lightManager);
+    const radiatorManager = new RadiatorManager(client);
+    new WebInterface(lightManager, radiatorManager);
 }
 
 init();

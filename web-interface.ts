@@ -1,4 +1,5 @@
 import { LightManager, SceneId, sceneIds } from "./light-manager";
+import { RadiatorManager } from "./radiator-manager";
 import { createServer } from "http";
 import { log } from "./utils";
 
@@ -7,8 +8,10 @@ const CUSTOM_ROOT = "/assistant"
 
 export class WebInterface {
     lightManager: LightManager;
-    constructor(lightManager: LightManager) {
+    radiatorManager: RadiatorManager;
+    constructor(lightManager: LightManager, radiatorManager: RadiatorManager) {
         this.lightManager = lightManager;
+        this.radiatorManager = radiatorManager;
 
         createServer((req, res) => {
             let body = "";
@@ -30,6 +33,18 @@ export class WebInterface {
                         res.statusCode = 303;
                         res.setHeader('Location', CUSTOM_ROOT);
                         res.end();
+                        return;
+                    }
+
+                    const awayValue = /away=(\w+)/.exec(body)?.[1];
+                    if (awayValue === "on" || awayValue === "off") {
+                        const enabled = awayValue === "on";
+                        log("Away mode set to " + (enabled ? "on" : "off"));
+                        radiatorManager.set_away_mode(enabled);
+                        res.statusCode = 303;
+                        res.setHeader('Location', CUSTOM_ROOT);
+                        res.end();
+                        return;
                     }
                 } else {
                     res.writeHead(200, { "Content-Type": "text/html" });
@@ -48,6 +63,20 @@ export class WebInterface {
             : "background-color: #FFD95F;";
     }
 
+    private getAwayBtn() {
+        const away = this.radiatorManager.is_away_mode();
+        // The button flips the current state: when off it turns on, and vice
+        // versa, so a single button acts as a toggle.
+        const value = away ? "off" : "on";
+        const label = away ? "Away: On" : "Away: Off";
+        const style = away
+            ? "background-color: #B8D576;"
+            : "background-color: #FFD95F;";
+        return `<form method="post" style="display: flex; flex-direction: column; flex: 1; max-width: 200px; gap: 12px">
+            <button name="away" type="submit" value="${value}" style="height: 40px; ${style}">${label}</button>
+        </form>`;
+    }
+
     private getHtml() {
         return `
             <html style="background-color: #FFEFC8">
@@ -64,6 +93,9 @@ export class WebInterface {
                                 <button name="mode" type="submit" value="DUSK_DIMMED" style="height: 40px; ${this.getSceneBtnStyle("DUSK_DIMMED")}">Dusk (Dimmed)</button>
                                 <button name="mode" type="submit" value="OFF" style="height: 40px; ${this.getSceneBtnStyle("OFF")}">Off</button>
                             </form>
+                    </div>
+                    <div style="display: flex; justify-content: center; margin-top: 24px">
+                        ${this.getAwayBtn()}
                     </div>
                 </body>
             </html>

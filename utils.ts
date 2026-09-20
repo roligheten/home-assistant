@@ -1,7 +1,7 @@
 import { MqttClient } from "mqtt";
 
 export function log(message: string) {
-    if (false) {
+    if (true) {
         console.log(message);
     }
 }

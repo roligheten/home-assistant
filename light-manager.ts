@@ -2,6 +2,7 @@ import { MqttClient } from "mqtt";
 import { exec } from "child_process";
 import { log } from "./utils";
 import { getSolarPosition } from "./solar";
+import { publish_message } from "./zigbee";
 
 const lights = ["standing_lamp", "shelf_lamp", "window_lamp"];
 
@@ -76,19 +77,6 @@ function get_light_update_message(
         color_temp: color,
         state: "ON",
     });
-}
-
-function publish_message(client: MqttClient, topic: string, message: string) {
-    client.publish(
-        `zigbee2mqtt/${topic}/set`,
-        message,
-        { qos: 0, retain: false },
-        (error) => {
-            if (error) {
-                console.error("Failed to send message", error);
-            }340
-        },
-    );
 }
 
 function hash_light_state(on: boolean, brightness: number, color: number) {
