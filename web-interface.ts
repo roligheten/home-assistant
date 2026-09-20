@@ -61,7 +61,7 @@ export class WebInterface {
                                 <button name="mode" type="submit" value="CRON" style="height: 40px; ${this.getSceneBtnStyle("CRON")}">Automatic</button>
                                 <button name="mode" type="submit" value="DAY" style="height: 40px; ${this.getSceneBtnStyle("DAY")}">Day</button>
                                 <button name="mode" type="submit" value="DUSK" style="height: 40px; ${this.getSceneBtnStyle("DUSK")}">Dusk</button>
-                                <button name="mode" type="submit" value="NIGHT" style="height: 40px; ${this.getSceneBtnStyle("NIGHT")}">Night</button>
+                                <button name="mode" type="submit" value="DUSK_DIMMED" style="height: 40px; ${this.getSceneBtnStyle("DUSK_DIMMED")}">Dusk (Dimmed)</button>
                                 <button name="mode" type="submit" value="OFF" style="height: 40px; ${this.getSceneBtnStyle("OFF")}">Off</button>
                             </form>
                     </div>

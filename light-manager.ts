@@ -15,8 +15,8 @@ export const SUNSET_LONGITUDE = 10.7313;
 // scene transition runs: roughly golden-hour start down to civil twilight
 // end. Only consulted once the sun has passed solar noon and is descending,
 // so darkness before sunrise (e.g. winter mornings) never triggers it.
-export const DUSK_TRANSITION_START_ELEVATION_DEG = 12;
-export const DUSK_TRANSITION_END_ELEVATION_DEG = -12;
+export const DUSK_TRANSITION_START_ELEVATION_DEG = 20;
+export const DUSK_TRANSITION_END_ELEVATION_DEG = -5;
 
 const ONE_SEC_MS = 1000;
 const ONE_MIN_MS = ONE_SEC_MS * 60;
